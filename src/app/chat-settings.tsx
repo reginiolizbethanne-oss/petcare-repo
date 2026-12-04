@@ -30,7 +30,7 @@ import { LocalHardwareStatus } from '@/components/LocalHardwareStatus';
 import { Section } from '@/components/Section';
 import { clearAllConversations } from '@/db/conversations';
 import { useLocalDevice, useSettings } from '@/settings/SettingsContext';
-import { buildSystemPrompt, type LocalBackend, type ProviderId } from '@/settings/storage';
+import { buildSystemPrompt, DEFAULT_SYSTEM_PROMPT, type LocalBackend, type ProviderId } from '@/settings/storage';
 import { useTheme, type Theme } from '@/theme';
 import { confirmAction, showMessage } from '@/utils/confirm';
 
@@ -131,7 +131,7 @@ export default function ChatSettingsScreen() {
           onChangeText={text => { setPromptDraft(text); setPromptSaved(false); }}
           editable={!savingPrompt}
           multiline
-          placeholder="You are a helpful assistant."
+          placeholder={DEFAULT_SYSTEM_PROMPT}
           placeholderTextColor={theme.textSecondary}
         />
         <Button label={promptSaved ? 'Saved' : 'Save'} icon={promptSaved ? 'checkmark' : 'save-outline'} onPress={savePrompt} loading={savingPrompt} disabled={promptDraft === settings.systemPrompt} style={{ marginTop: 12 }} />

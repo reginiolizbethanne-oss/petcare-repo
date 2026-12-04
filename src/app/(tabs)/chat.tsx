@@ -20,6 +20,10 @@ import {
   LOCAL_CONTEXT_TOKENS,
   releaseLocalConversation,
 } from '@/ai/local';
+import {
+  checkPetCareTopic,
+  PET_CARE_REFUSAL_MESSAGE,
+} from '@/ai/petTopicGuard';
 import type { ChatMessage, ContextUsage } from '@/ai/types';
 import { pickImage } from '@/attachments/files';
 import { Banner } from '@/components/Banner';
@@ -244,6 +248,9 @@ export default function ChatScreen() {
     setGenerating(true);
     await ensureConversation(id);
 
+    const hasHistory = messages.some((m) => m.status === 'done');
+    const topicCheck = text ? checkPetCareTopic(text, { hasHistory }) : { allowed: true };
+
     const userRow = await insertMessage({
       conversation_id: id,
       role: 'user',
@@ -254,6 +261,28 @@ export default function ChatScreen() {
       image_uri: image,
       audio_uri: audio?.uri ?? null,
     });
+
+    if (!topicCheck.allowed) {
+      const refusal = topicCheck.refusalReply ?? PET_CARE_REFUSAL_MESSAGE;
+      const assistantRow = await insertMessage({
+        conversation_id: id,
+        role: 'assistant',
+        content: refusal,
+        status: 'done',
+        error: null,
+        provider: provider.id,
+        image_uri: null,
+        audio_uri: null,
+      });
+      setInput('');
+      setPendingImage(null);
+      setPendingAudio(null);
+      setMessages((prev) => [...prev, userRow, assistantRow]);
+      await touchConversation(id);
+      setGenerating(false);
+      return;
+    }
+
     const assistantRow = await insertMessage({
       conversation_id: id,
       role: 'assistant',
@@ -312,6 +341,17 @@ export default function ChatScreen() {
           imageUri: m.image_uri ?? undefined,
           audioUri: m.audio_uri ?? undefined,
         }));
+      const lastUserMsg = [...history].reverse().find((m) => m.role === 'user');
+      const topicCheck = lastUserMsg?.content
+        ? checkPetCareTopic(lastUserMsg.content, { hasHistory: history.length > 1 })
+        : { allowed: true };
+      if (!topicCheck.allowed) {
+        const refusal = topicCheck.refusalReply ?? PET_CARE_REFUSAL_MESSAGE;
+        await updateMessageContent(row.id, refusal);
+        await setMessageStatus(row.id, 'done', null);
+        updateRow({ ...row, content: refusal, status: 'done', error: null });
+        return;
+      }
       const pendingRow: MessageRow = { ...row, status: 'pending', error: null };
       await setMessageStatus(row.id, 'pending', null);
       updateRow(pendingRow);
@@ -418,7 +458,7 @@ export default function ChatScreen() {
             Hi {settings.nickname || 'there'}, how can I help?
           </Text>
           <Text style={[styles.emptySub, { color: theme.textSecondary }]}>
-            Ask anything. Your chat is saved on this device.
+            Ask anything about your pet’s health, food, vaccines, or care. Saved on this device.
           </Text>
           <View style={styles.chips}>
             {SUGGESTIONS.map((s) => (

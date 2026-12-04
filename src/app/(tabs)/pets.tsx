@@ -23,7 +23,7 @@ import type { Pet } from '@/db/types';
 export default function PetsScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { pets, activePet, activePetId, setActivePetId, refreshAll } = usePet();
+  const { pets, activePet, activePetId, requestActivePetSwitch, refreshAll } = usePet();
   const [refreshing, setRefreshing] = useState(false);
 
   // Edit / Add Emergency Contact Modal state
@@ -169,7 +169,7 @@ export default function PetsScreen() {
             return (
               <SmoothPressable
                 key={p.id}
-                onPress={() => setActivePetId(p.id)}
+                onPress={() => requestActivePetSwitch(p)}
                 style={[
                   styles.petTabPill,
                   {

@@ -8,7 +8,7 @@ import { PetAvatar } from './PetAvatar';
 import { SmoothPressable } from './SmoothPressable';
 
 export function PetSelector() {
-  const { pets, activePetId, setActivePetId } = usePet();
+  const { pets, activePetId, requestActivePetSwitch } = usePet();
   const theme = useTheme();
   const router = useRouter();
 
@@ -26,7 +26,7 @@ export function PetSelector() {
           return (
             <SmoothPressable
               key={pet.id}
-              onPress={() => setActivePetId(pet.id)}
+              onPress={() => requestActivePetSwitch(pet)}
               style={[
                 styles.petChip,
                 {

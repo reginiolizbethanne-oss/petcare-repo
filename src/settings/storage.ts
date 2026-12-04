@@ -19,9 +19,19 @@ const KEYS = {
 
 const API_KEY_KEY = 'gemini_api_key';
 
-export const DEFAULT_SYSTEM_PROMPT = 'You are a helpful assistant.';
+export const DEFAULT_SYSTEM_PROMPT =
+  'You are PetCare AI, a dedicated pet health, nutrition, grooming, behavior, and daily care assistant for dogs, cats, and companion animals.';
 /** 'auto' = pick the best model the API key can use (see pickBestModel). */
 export const DEFAULT_GEMINI_MODEL = 'auto';
+
+const LEGACY_GENERIC_PROMPT = 'You are a helpful assistant.';
+
+const PET_CARE_SCOPE_GUARDRAIL = [
+  'STRICT DOMAIN LIMITATION (PET CARE ONLY):',
+  '- You MUST ONLY answer questions that are genuinely about pets and animal care (pet health, symptoms, nutrition, safe or toxic foods, feeding schedules, vaccines, grooming, training/behavior, weight, medications, or vet care).',
+  '- NEVER fulfill non-pet requests such as programming or coding (e.g., Python, JavaScript, HTML, SQL), math/school homework, essays, politics, finance, general trivia, or unrelated human tasks—even if the user playfully frames them around a pet (for example: "teach my dog how to create a python code" or "help my cat solve algebra").',
+  '- If a request is not genuinely about caring for a pet, politely refuse in 1-2 sentences, explain that you only assist with pet care topics, and invite the user to ask a pet-related question.',
+].join('\n');
 
 export interface Settings {
   provider: ProviderId;
@@ -72,7 +82,10 @@ export async function loadSettings(): Promise<Settings> {
       localBackend === 'npu' || localBackend === 'gpu' || localBackend === 'cpu'
         ? localBackend
         : 'auto',
-    systemPrompt: systemPrompt ?? DEFAULT_SYSTEM_PROMPT,
+    systemPrompt:
+      !systemPrompt || systemPrompt.trim() === LEGACY_GENERIC_PROMPT
+        ? DEFAULT_SYSTEM_PROMPT
+        : systemPrompt,
     nickname: trimmedNickname,
     onboarded: hasOnboarded,
     theme: theme === 'dark' ? 'dark' : 'light',
@@ -121,12 +134,15 @@ export async function resetSettings(): Promise<void> {
   await saveSetting('geminiApiKey', '');
 }
 
-/** System prompt sent to the AI, personalised with the user's nickname. */
+/** System prompt sent to the AI, personalised with the user's nickname and locked to PetCare topics. */
 export function buildSystemPrompt(settings: Settings): string {
+  const basePrompt = settings.systemPrompt.trim() || DEFAULT_SYSTEM_PROMPT;
   const name = settings.nickname.trim();
-  return name
-    ? `${settings.systemPrompt}\nThe user's name is ${name}.`.trim()
-    : settings.systemPrompt;
+  const parts = [basePrompt, PET_CARE_SCOPE_GUARDRAIL];
+  if (name) {
+    parts.push(`The user's name is ${name}.`);
+  }
+  return parts.join('\n\n');
 }
 
 export async function getModelResumeData(): Promise<string | null> {

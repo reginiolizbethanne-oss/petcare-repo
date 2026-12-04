@@ -86,11 +86,7 @@ export default function OnboardingScreen() {
   };
 
   const handleSkipToName = () => {
-    if (settings.onboarded && settings.nickname) {
-      router.replace('/(tabs)' as Href);
-    } else {
-      setStage(2);
-    }
+    setStage(2);
   };
 
   const handleFinishOnboarding = async () => {

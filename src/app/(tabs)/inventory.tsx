@@ -13,7 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useTheme } from '@/theme';
 import { SmoothPressable } from '@/components/SmoothPressable';
 import { showToast } from '@/components/Toast';
-import { confirmDelete } from '@/utils/confirm';
+import { confirmAction, confirmDelete } from '@/utils/confirm';
 import {
   getAllInventory,
   createInventoryItem,
@@ -97,6 +97,21 @@ export default function HomeInventoryScreen() {
     } catch {
       showToast('Failed to update quantity.', 'error', 'Error');
     }
+  };
+
+  /** Prompts for confirmation before incrementing or decrementing a supply item's stock. */
+  const requestQuantityChange = (item: InventoryItem, delta: 1 | -1) => {
+    if (delta < 0 && item.quantity <= 0) return;
+    const isDecrease = delta < 0;
+    const actionVerb = isDecrease ? 'Decrease' : 'Increase';
+    const unitLabel = item.unit || 'units';
+    const nextQty = item.quantity + delta;
+    confirmAction(
+      `${actionVerb} ${item.name}?`,
+      `${isDecrease ? 'Reduce' : 'Increase'} stock from ${item.quantity} to ${nextQty} ${unitLabel}?`,
+      actionVerb,
+      () => handleQuantityDelta(item, delta)
+    );
   };
 
   // Open Add Modal
@@ -355,8 +370,12 @@ export default function HomeInventoryScreen() {
                 <View style={styles.itemActionsRow}>
                   {/* Decrease Button */}
                   <SmoothPressable
-                    onPress={() => handleQuantityDelta(item, -1)}
-                    style={[styles.stepperBtnMinus, { backgroundColor: '#F1F5F9' }]}
+                    onPress={() => requestQuantityChange(item, -1)}
+                    disabled={item.quantity <= 0}
+                    style={[
+                      styles.stepperBtnMinus,
+                      { backgroundColor: '#F1F5F9', opacity: item.quantity <= 0 ? 0.45 : 1 },
+                    ]}
                     accessibilityLabel={`Decrease ${item.name}`}
                   >
                     <Ionicons name="remove" size={16} color="#64748B" />
@@ -372,7 +391,7 @@ export default function HomeInventoryScreen() {
 
                   {/* Increase Button */}
                   <SmoothPressable
-                    onPress={() => handleQuantityDelta(item, 1)}
+                    onPress={() => requestQuantityChange(item, 1)}
                     style={[styles.stepperBtnPlus, { backgroundColor: '#0D766E' }]}
                     accessibilityLabel={`Increase ${item.name}`}
                   >

@@ -4,12 +4,14 @@ import { getTodayMeals } from '@/db/meals';
 import { getUpcomingReminders } from '@/db/reminders';
 import { getAllWeightEntries } from '@/db/weights';
 import type { Pet } from '@/db/types';
+import { confirmAction } from '@/utils/confirm';
 
 interface PetContextType {
   pets: Pet[];
   activePet: Pet | null;
   activePetId: string | null;
   setActivePetId: (id: string) => Promise<void>;
+  requestActivePetSwitch: (pet: Pet) => void;
   refreshPets: () => Promise<void>;
   refreshAll: () => Promise<void>;
   todayMealsCount: number;
@@ -83,6 +85,20 @@ export function PetProvider({ children }: { children: React.ReactNode }) {
     }
   }, [refreshPets, refreshStats]);
 
+  /** Prompts the user for confirmation before switching to another pet profile. */
+  const requestActivePetSwitch = useCallback(
+    (pet: Pet) => {
+      if (pet.id === activePet?.id) return;
+      confirmAction(
+        `Switch to ${pet.name}?`,
+        `Your active pet profile and care logs will switch to ${pet.name}.`,
+        'Switch',
+        () => setActivePetId(pet.id)
+      );
+    },
+    [activePet?.id, setActivePetId]
+  );
+
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refreshAll();
@@ -95,6 +111,7 @@ export function PetProvider({ children }: { children: React.ReactNode }) {
         activePet,
         activePetId: activePet?.id ?? null,
         setActivePetId,
+        requestActivePetSwitch,
         refreshPets: async () => {
           await refreshPets();
         },

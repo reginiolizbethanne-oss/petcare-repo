@@ -1,5 +1,6 @@
 // Comprehensive Offline Knowledge & Consultation Engine for PetCare AI Assistant
 // Provides instant, expert, offline veterinary advice for dogs, cats, and pets.
+import { checkPetCareTopic, PET_CARE_REFUSAL_MESSAGE } from './petTopicGuard';
 
 export interface OfflineConsultationResult {
   reply: string;
@@ -20,6 +21,14 @@ export function generateOfflinePetCareReply(
   }
 ): OfflineConsultationResult {
   const q = userQuery.toLowerCase().trim();
+  const topicCheck = checkPetCareTopic(userQuery);
+  if (!topicCheck.allowed) {
+    return {
+      topic: 'Pet Care Only',
+      tokens: 80,
+      reply: topicCheck.refusalReply ?? PET_CARE_REFUSAL_MESSAGE,
+    };
+  }
   const petName = petContext?.name || 'your pet';
   const species = (petContext?.species || 'dog').toLowerCase();
   const isCat = species.includes('cat') || species.includes('kitten') || q.includes('cat') || q.includes('pusa') || q.includes('kitten');
